@@ -25,12 +25,15 @@
 #include "render.hpp"
 #include "SDK.hpp"
 #include "Utilities/platform.hpp"
+#include "config.hpp"
 #include "hitmarker.hpp"
 
 // Renderer for windows. Maybe sometime i'll make a linux one
 
 #include <d3d9.h>
 #include <intrin.h>
+#include <Windows.h>
+#include <cstdio>
 
 #include <imgui.h>
 #include <imgui_impl_dx9.h>
@@ -47,6 +50,7 @@ namespace render
 
 	static bool s_ready = false;
 	static bool s_active = false;
+	static bool s_waiting_for_menu_key = false;
 
 	struct d3d9_state
 	{
@@ -340,8 +344,32 @@ namespace render
 	{
 		if(!s_ready)
 			return false;
-        // Button to trigger the GUI
-		if(message_type == WM_KEYUP && w_param == VK_HOME)
+
+		// The Misc tab arms this capture mode before the user presses a new key.
+		// Consume keyboard messages while waiting so the game and ImGui do not
+		// receive a half-complete key press.
+		if (s_waiting_for_menu_key)
+		{
+			if (message_type == WM_KEYUP || message_type == WM_SYSKEYUP)
+			{
+				if (w_param == VK_ESCAPE)
+					s_waiting_for_menu_key = false;
+				else if (w_param > 0 && w_param <= 0xFF)
+				{
+					g_config.misc.menu_key = static_cast<int>(w_param);
+					s_waiting_for_menu_key = false;
+				}
+			}
+
+			if (message_type == WM_KEYDOWN || message_type == WM_SYSKEYDOWN
+				|| message_type == WM_KEYUP || message_type == WM_SYSKEYUP
+				|| message_type == WM_CHAR)
+				return true;
+		}
+
+		// Toggle on key release, matching the original Home-key behavior.
+		if((message_type == WM_KEYUP || message_type == WM_SYSKEYUP)
+			&& w_param == static_cast<WPARAM>(g_config.misc.menu_key))
 			s_active = !s_active;
 
 		if(s_active && does_imgui_handle_message(message_type))
@@ -351,6 +379,51 @@ namespace render
 		}
 
 		return false;
+	}
+
+	auto begin_menu_key_capture() -> void
+	{
+		s_waiting_for_menu_key = true;
+	}
+
+	auto is_menu_key_capture_active() -> bool
+	{
+		return s_waiting_for_menu_key;
+	}
+
+	auto get_menu_toggle_key_name() -> const char*
+	{
+		static char name[64];
+		const auto key = g_config.misc.menu_key;
+
+		if (key <= 0 || key > 0xFF)
+			return "Unbound";
+
+		const auto scan_code = MapVirtualKeyA(static_cast<UINT>(key), MAPVK_VK_TO_VSC);
+		LONG lparam = static_cast<LONG>(scan_code << 16);
+		switch (key)
+		{
+		case VK_INSERT:
+		case VK_DELETE:
+		case VK_HOME:
+		case VK_END:
+		case VK_PRIOR:
+		case VK_NEXT:
+		case VK_LEFT:
+		case VK_RIGHT:
+		case VK_UP:
+		case VK_DOWN:
+		case VK_DIVIDE:
+			lparam |= (1L << 24);
+			break;
+		default:
+			break;
+		}
+		if (GetKeyNameTextA(lparam, name, static_cast<int>(sizeof(name))) > 0)
+			return name;
+
+		sprintf_s(name, sizeof(name), "VK 0x%02X", key);
+		return name;
 	}
 
 	static auto CALLBACK wndproc_hook(const HWND hwnd, const UINT message, const WPARAM w_param, const LPARAM l_param) -> LRESULT

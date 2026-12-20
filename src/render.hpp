@@ -29,4 +29,7 @@ namespace render
 {
 	extern void initialize();
 	extern void uninitialize();
+	extern void begin_menu_key_capture();
+	extern bool is_menu_key_capture_active();
+	extern const char* get_menu_toggle_key_name();
 }

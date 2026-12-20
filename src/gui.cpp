@@ -27,6 +27,7 @@
 #include "SDK.hpp"
 #include "kit_parser.hpp"
 #include "update_check.hpp"
+#include "render.hpp"
 
 #include <imgui.h>
 #include <functional>
@@ -910,6 +911,17 @@ void draw_gui()
 		ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.6f, 1.0f), "Hitmarker Settings:");
 		ImGui::Checkbox("Enable Screen Hitmarker", &g_config.misc.hitmarker);
 		ImGui::Checkbox("Enable Hit Sound", &g_config.misc.hitsound);
+
+		ImGui::Spacing();
+		ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.6f, 1.0f), "Menu Toggle Hotkey:");
+		const bool capturing_menu_key = render::is_menu_key_capture_active();
+		if (ImGui::Button(capturing_menu_key ? "Press a key..." : render::get_menu_toggle_key_name(), ImVec2(180, 0)))
+		{
+			if (!capturing_menu_key)
+				render::begin_menu_key_capture();
+		}
+		ImGui::SameLine();
+		ImGui::TextDisabled(capturing_menu_key ? "Escape cancels" : "Click to change");
 		
 		ImGui::Spacing();
 		ImGui::Separator();

@@ -109,6 +109,7 @@ auto config::save() -> void
 		j["items"] = m_items;
 		j["misc"]["hitmarker"] = misc.hitmarker;
 		j["misc"]["hitsound"] = misc.hitsound;
+		j["misc"]["menu_key"] = misc.menu_key;
 		of << j;
 	}
 }
@@ -131,6 +132,9 @@ auto config::load() -> void
 				auto m = j.value("misc", json::object());
 				misc.hitmarker = m.value("hitmarker", false);
 				misc.hitsound = m.value("hitsound", false);
+				misc.menu_key = m.value("menu_key", misc_settings::default_menu_key);
+				if (misc.menu_key < 1 || misc.menu_key > 0xFF)
+					misc.menu_key = misc_settings::default_menu_key;
 			}
 			(*g_client_state)->ForceFullUpdate();
 		}

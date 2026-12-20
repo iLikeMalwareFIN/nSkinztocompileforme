@@ -202,8 +202,12 @@ public:
 
 	struct misc_settings 
 	{
+		static constexpr int default_menu_key = 0x24;
 		bool hitmarker = false;
 		bool hitsound = false;
+		// Windows virtual-key code used to toggle the menu. Home is the default
+		// to preserve the original hard-coded hotkey.
+		int menu_key = default_menu_key;
 	} misc;
 
 private:
